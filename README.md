@@ -46,7 +46,6 @@ ai_car_project/
 ├── lane_detection.py          # 抗反光白線偵測、滑動視窗與二次多項式擬合
 ├── pid_controller.py          # 執行緒安全且含 dt 限幅之 PID 控制器
 ├── motor_control.py           # LOBOROBOT2 / PCA9685 I2C 防壓降緩啟動驅動封裝
-├── auto_drive_teacher.py      # 基準版 (Baseline A) 循線範例，供 A/B 比較對照
 ├── config.json                # 實機調校儲存之視覺與 PID 參數
 ├── car_status_log.csv         # 實機 1Hz 遙測紀錄 (Timestamp, Mode, Connection, Command, ...)
 ├── templates/index.html       # Web 即時監控與調參介面
