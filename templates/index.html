@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Driver Academy - 自駕小車控制台</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="dashboard-grid">
+        <!-- 第 1 格：即時串流與車道辨識視覺化 -->
+        <div class="card grid-video">
+            <h3>📷 車載視訊與白膠帶車道偵測 (抗反光 HLS)</h3>
+            <div class="video-box">
+                <img src="{{ url_for('video_feed') }}" alt="即時串流中...">
+            </div>
+        </div>
+
+        <!-- 第 2 格：自駕控制儀表板 -->
+        <div class="card grid-status">
+            <h3>⚙️ 自駕系統與狀態監控</h3>
+            <div class="status-content">
+                <p>自駕狀態：<span id="auto-status-text" class="status-off">手動模式 (Manual)</span></p>
+                <button id="btn-toggle-auto" class="btn auto-btn">🚀 啟動自駕巡線</button>
+
+                <div class="telemetry-grid">
+                    <div class="tele-item">
+                        <span class="tele-label">辨識模式</span>
+                        <span id="lane-mode-val" class="tele-val">--</span>
+                    </div>
+                    <div class="tele-item">
+                        <span class="tele-label">轉向輸出 (PID)</span>
+                        <span id="steering-val" class="tele-val">0.0</span>
+                    </div>
+                    <div class="tele-item">
+                        <span class="tele-label">車道寬度</span>
+                        <span id="lane-width-val" class="tele-val">-- px</span>
+                    </div>
+                    <div class="tele-item">
+                        <span class="tele-label">FPS / 指令</span>
+                        <span id="fps-cmd-val" class="tele-val">--</span>
+                    </div>
+                </div>
+
+                <div class="offset-display">
+                    <p>車道中心偏移量 (Offset)：<span id="offset-val">0.0</span> px</p>
+                    <div class="offset-bar-bg">
+                        <div id="offset-bar-indicator"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第 3 格：即時參數調校面板 -->
+        <div class="card grid-tuning" style="grid-column: 1 / -1;">
+            <div class="tuning-header">
+                <h3>🎛️ 木地板白膠帶與 PID 即時調參</h3>
+                <div class="tuning-actions">
+                    <span id="param-toast" class="param-toast"></span>
+                    <button id="btn-save-params" class="btn save-btn">💾 儲存設定</button>
+                    <button id="btn-reset-params" class="btn reset-btn">🔄 恢復預設</button>
+                </div>
+            </div>
+
+            <div class="tuning-grid">
+                <div class="tuning-group">
+                    <h4>👁️ 白線辨識與抗反光 (HLS + 局部對比)</h4>
+                    <label class="param-row">
+                        <span>亮度下限 (L min): <strong id="val-white_l_min">70</strong></span>
+                        <input type="range" id="param-white_l_min" min="60" max="245" step="1" value="70">
+                    </label>
+                    <label class="param-row">
+                        <span>飽和度上限 (S max): <strong id="val-white_s_max">100</strong></span>
+                        <input type="range" id="param-white_s_max" min="15" max="150" step="1" value="100">
+                    </label>
+                    <label class="param-row">
+                        <span>局部對比門檻 (抗反光): <strong id="val-contrast_thresh">10</strong></span>
+                        <input type="range" id="param-contrast_thresh" min="5" max="60" step="1" value="10">
+                    </label>
+                    <label class="param-row">
+                        <span>先縮再放去反光 (1=關): <strong id="val-morph_open_size">5</strong></span>
+                        <input type="range" id="param-morph_open_size" min="1" max="11" step="2" value="5">
+                    </label>
+                    <label class="param-row">
+                        <span>ROI 上緣比例: <strong id="val-roi_top_ratio">0.53</strong></span>
+                        <input type="range" id="param-roi_top_ratio" min="0.25" max="0.80" step="0.01" value="0.53">
+                    </label>
+                    <label class="param-row">
+                        <span>單線推估車道寬 (px): <strong id="val-default_lane_width">450</strong></span>
+                        <input type="range" id="param-default_lane_width" min="120" max="540" step="10" value="450">
+                    </label>
+                    <div class="checkbox-row">
+                        <label><input type="checkbox" id="param-glare_suppress" checked> 啟用抗反光濾波</label>
+                        <label><input type="checkbox" id="param-show_mask"> 顯示白線遮罩 (Debug)</label>
+                    </div>
+                </div>
+
+                <div class="tuning-group">
+                    <h4>🧭 車速與 PID 轉向控制</h4>
+                    <label class="param-row">
+                        <span>基礎車速 (Speed): <strong id="val-base_speed">25</strong></span>
+                        <input type="range" id="param-base_speed" min="15" max="70" step="1" value="25">
+                    </label>
+                    <label class="param-row">
+                        <span>Kp (比例增益): <strong id="val-kp">0.18</strong></span>
+                        <input type="range" id="param-kp" min="0.00" max="1.20" step="0.01" value="0.18">
+                    </label>
+                    <label class="param-row">
+                        <span>Ki (積分增益): <strong id="val-ki">0.000</strong></span>
+                        <input type="range" id="param-ki" min="0.000" max="0.050" step="0.001" value="0.000">
+                    </label>
+                    <label class="param-row">
+                        <span>Kd (微分增益): <strong id="val-kd">0.12</strong></span>
+                        <input type="range" id="param-kd" min="0.00" max="0.40" step="0.01" value="0.12">
+                    </label>
+                    <label class="param-row">
+                        <span>轉向觸發門檻 (中心死區 px): <strong id="val-turn_threshold">10</strong></span>
+                        <input type="range" id="param-turn_threshold" min="1" max="30" step="1" value="10">
+                    </label>
+                    <div class="checkbox-row">
+                        <label><input type="checkbox" id="param-invert_steering"> 反轉轉向方向</label>
+                        <label><input type="checkbox" id="param-stop_on_lost" checked> 遺失車道自動停車</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第 4 格：手動控制面板 (置底延展) -->
+        <div class="card grid-controls" style="grid-column: 1 / -1;">
+            <h3>🚗 車體移動 (按住移動) & 鏡頭控制</h3>
+            <div class="controls-container">
+                <div class="sub-panel">
+                    <h4>車體控制 (WASD)</h4>
+                    <button class="btn" id="btn-up">⬆ 前進</button>
+                    <div class="horizontal">
+                        <button class="btn" id="btn-left">⬅ 左轉</button>
+                        <button class="btn" id="btn-right">➡ 右轉</button>
+                    </div>
+                    <button class="btn" id="btn-down">⬇ 後退</button>
+                </div>
+                <div class="sub-panel">
+                    <h4>鏡頭雲台 (方向鍵)</h4>
+                    <button class="btn cam-btn" id="cam-up">🔼 仰角</button>
+                    <div class="horizontal">
+                        <button class="btn cam-btn" id="cam-left">◀ 視角左</button>
+                        <button class="btn cam-center" id="cam-center">🎯 歸位</button>
+                        <button class="btn cam-btn" id="cam-right">▶ 視角右</button>
+                    </div>
+                    <button class="btn cam-btn" id="cam-down">🔽 俯角</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
