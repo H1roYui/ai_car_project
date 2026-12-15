@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第三次作業 - 木地板抗反光視覺巡線與差速 PID 自主駕駛系統</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: rgba(18, 24, 38, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent-blue: #38bdf8;
+      --accent-purple: #c084fc;
+      --accent-green: #4ade80;
+      --accent-amber: #fbbf24;
+      --accent-red: #f87171;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      padding: 0 20px 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background-image:
+        radial-gradient(at 10% 10%, rgba(56, 189, 248, 0.08) 0px, transparent 50%),
+        radial-gradient(at 90% 90%, rgba(192, 132, 252, 0.08) 0px, transparent 50%);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1280px;
+      width: 100%;
+    }
+
+    /* 全螢幕圖文報告章節 */
+    .report-section {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 40px 0 36px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+    }
+
+    .report-section:last-child {
+      border-bottom: none;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .section-kicker {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent-blue);
+    }
+
+    .section-title {
+      font-size: 1.45rem;
+      color: #fff;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .section-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Bento Grid 主網格 */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+
+    .bento-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 24px;
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .bento-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .col-span-1 { grid-column: span 1; }
+    .col-span-2 { grid-column: span 2; }
+    .col-span-3 { grid-column: span 3; }
+    .col-span-4 { grid-column: span 4; }
+
+    .card-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      width: fit-content;
+      margin-bottom: 12px;
+    }
+
+    h1, h2, h3, h4 {
+      font-weight: 600;
+      color: #fff;
+    }
+
+    p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--accent-blue);
+      font-size: 0.84em;
+      background: rgba(56, 189, 248, 0.08);
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+
+    .hero-title {
+      font-size: 2.05rem;
+      margin-bottom: 12px;
+      line-height: 1.25;
+      background: linear-gradient(to right, #ffffff, #cbd5e1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .metric-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 0.8rem;
+      color: var(--text-main);
+    }
+
+    .metric-pill strong {
+      color: var(--accent-blue);
+    }
+
+    .tuning-pill {
+      background: rgba(251, 191, 36, 0.10);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: var(--accent-amber);
+      font-weight: 600;
+    }
+
+    /* 組員名單 */
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .team-member {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.9rem;
+    }
+
+    .team-member code {
+      color: var(--accent-blue);
+      background: transparent;
+      padding: 0;
+    }
+
+    /* 外部連結 */
+    .links-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .custom-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      border-radius: 12px;
+      text-decoration: none;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--card-border);
+      font-size: 0.88rem;
+      transition: all 0.2s ease;
+    }
+
+    .custom-link:hover {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: var(--accent-blue);
+      color: #fff;
+    }
+
+    .link-note {
+      font-size: 0.74rem;
+      color: var(--accent-amber);
+      margin-left: 8px;
+    }
+
+    /* 圖片外框 */
+    .media-box {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px dashed var(--card-border);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      margin-top: 14px;
+      overflow: hidden;
+    }
+
+    .media-box img {
+      width: 100%;
+      height: auto;
+      max-height: 360px;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+
+    /* 影音外框與預留區 */
+    .video-container {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      margin-top: 14px;
+      border: 1px solid var(--card-border);
+      background: #05080f;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-container iframe,
+    .video-container video {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+
+    .video-placeholder {
+      width: 100%;
+      height: 100%;
+      padding: 28px;
+      border: 2px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at center, rgba(56, 189, 248, 0.09) 0%, rgba(9, 13, 22, 0.96) 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .play-badge {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.16);
+      border: 2px solid var(--accent-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      color: var(--accent-blue);
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.25);
+    }
+
+    .placeholder-steps {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+      max-width: 780px;
+      width: 100%;
+      text-align: left;
+    }
+
+    .placeholder-option {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .placeholder-option strong {
+      color: #fff;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* 警告 / 調校 / 紅框 */
+    .warning-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: rgba(251, 191, 36, 0.06);
+      border-left: 3px solid var(--accent-amber);
+      border-radius: 0 10px 10px 0;
+      font-size: 0.85rem;
+    }
+
+    .warning-box strong {
+      color: var(--accent-amber);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .success-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: rgba(74, 222, 128, 0.07);
+      border-left: 3px solid var(--accent-green);
+      border-radius: 0 10px 10px 0;
+      font-size: 0.85rem;
+    }
+
+    .success-box strong {
+      color: var(--accent-green);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .danger-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: rgba(248, 113, 113, 0.08);
+      border-left: 3px solid var(--accent-red);
+      border-radius: 0 10px 10px 0;
+      font-size: 0.85rem;
+    }
+
+    .danger-box strong {
+      color: var(--accent-red);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* 五段式工程邏輯流程條：問題→證據→方案→前後比較→結論 */
+    .logic-flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .logic-step {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 12px 14px;
+      position: relative;
+    }
+
+    .logic-step .step-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .logic-step p {
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+
+    /* 表格 */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: rgba(0, 0, 0, 0.25);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+    }
+
+    th {
+      background: rgba(56, 189, 248, 0.09);
+      color: #fff;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .status-pass {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(74, 222, 128, 0.14);
+      color: var(--accent-green);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+    }
+
+    .status-fail {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(248, 113, 113, 0.14);
+      color: var(--accent-red);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+
+    /* 程式碼檔案樹 & 程式碼區塊 */
+    .repo-tree {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    .repo-tree pre {
+      margin: 0;
+      font-family: inherit;
+    }
+
+    /* SVG 圖表容器 */
+    .svg-box {
+      width: 100%;
+      margin-top: 12px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+
+    .svg-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* CSV 切換頁籤 */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .tab-btn {
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      border: 1px solid var(--card-border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: #fff;
+      border-color: var(--accent-blue);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* 統計 KPI 卡 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .kpi-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .kpi-val {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #fff;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .kpi-lbl {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* 斷點控制 */
+    @media (max-width: 1024px) {
+      .bento-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .col-span-1, .col-span-2, .col-span-3, .col-span-4 {
+        grid-column: span 2;
+      }
+      .logic-flow {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .bento-grid {
+        grid-template-columns: 1fr;
+      }
+      .col-span-1, .col-span-2, .col-span-3, .col-span-4 {
+        grid-column: span 1;
+      }
+      .logic-flow,
+      .kpi-grid,
+      .placeholder-steps {
+        grid-template-columns: 1fr;
+      }
+      body {
+        padding: 0 12px 40px;
+      }
+      .report-section {
+        min-height: auto;
+        padding: 40px 0 28px;
+      }
+      .hero-title {
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- =========================================================
+         SECTION 1: 封面、組員、連結與實際跑車道展示影片位置
+         ========================================================= -->
+    <section id="cover" class="report-section">
+      <div class="bento-grid">
+
+        <div class="bento-card col-span-4" style="background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(192, 132, 252, 0.07));">
+          <div>
+            <span class="card-tag" style="color: var(--accent-blue);">Assignment 03 · Autonomous Vehicle System Verification</span>
+            <h1 class="hero-title">木地板抗反光視覺巡線與差速 PID 自主駕駛系統</h1>
+            <p>
+              本專案基於 Raspberry Pi 5、Picamera2、OpenCV、Flask 與 LOBOROBOT2 / PCA9685 馬達控制板，完成從「雙白膠帶抗反光曲線辨識」、「dt 正規化 PID 與 4 輪前向差速控制」到「I2C 防壓降緩啟動與 5 秒斷線急煞安全機制」的完整工程驗證與前後量化比較。
+            </p>
+            <div class="hero-badges">
+              <span class="metric-pill">單元測試：<strong>3/3 ALL PASS</strong></span>
+              <span class="metric-pill">反光直線誤差：<strong>0.15 px</strong></span>
+              <span class="metric-pill">I2C 寫入減量：<strong>-92%</strong></span>
+              <span class="metric-pill">實機遙測紀錄：<strong>1,411 筆 / 0 次漏煞</strong></span>
+              <span class="metric-pill tuning-pill">🔧 實車微調進行中：已預留實車跑道影片與最終連結替換位</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-card col-span-2">
+          <div>
+            <span class="card-tag" style="color: var(--accent-purple);">Team Info</span>
+            <h3>同組組員</h3>
+            <div class="team-grid">
+              <div class="team-member">
+                <span>陳浩維</span>
+                <code>411306153</code>
+              </div>
+              <div class="team-member">
+                <span>黃皇英科</span>
+                <code>411206259</code>
+              </div>
+              <div class="team-member">
+                <span>陶氏慶玲</span>
+                <code>611506023</code>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-card col-span-2">
+          <div>
+            <span class="card-tag" style="color: var(--accent-green);">Links</span>
+            <h3>專案連結</h3>
+            <div class="links-container">
+              <!-- 替換為最終 GitHub Repo 網址（例如 https://github.com/H1roYui/ai_car_project） -->
+              <a href="#repro-sop" class="custom-link">
+                <span>GitHub 儲存庫 <span class="link-note">（待微調完成後填入最終 Repo URL）</span></span>
+                <span>↗</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 實際跑車道影片預留位置 -->
+        <div id="demo-video" class="bento-card col-span-4" style="border-color: rgba(56, 189, 248, 0.28);">
+          <div>
+            <span class="card-tag" style="color: var(--accent-blue);">Track Run Video · Reserved Slot</span>
+            <h3>🎬 實際跑車道展示影片（預留替換位置）</h3>
+            <p style="margin-top: 6px;">
+              待小車實地微調完成並錄製木地板跑道實測影片後，僅需取消下方 HTML 註解即可直接在此顯示 16:9 播放畫面。
+            </p>
+
+            <div class="video-container">
+              <!-- ============================================================
+                   【實車跑道影片替換位置】微調完成後請擇一取消註解，並刪除或註解下方的 .video-placeholder：
+
+                   方案 A（YouTube 嵌入，推薦，不受 Neocities 檔案大小限制）：
+                   <iframe src="https://www.youtube.com/embed/YOUR_VIDEO_ID"
+                     title="AI Car Real Track Run Demo"
+                     loading="lazy"
+                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                     referrerpolicy="strict-origin-when-cross-origin"
+                     allowfullscreen></iframe>
+
+                   方案 B（直接上傳 track_demo.mp4 至 Neocities 根目錄）：
+                   <video controls preload="metadata" playsinline>
+                     <source src="track_demo.mp4" type="video/mp4">
+                     您的瀏覽器不支援 HTML5 影片播放。
+                   </video>
+                   ============================================================ -->
+              <div class="video-placeholder">
+                <div class="play-badge">▶</div>
+                <h4 style="font-size: 1.15rem; color: #fff;">實際跑車道實測影片 — 預留展示區 (16:9)</h4>
+                <p style="max-width: 680px; font-size: 0.86rem;">
+                  此位置專門保留給「車子程式微調完成後的實際跑車道錄影」使用。完成錄影後可選擇以下任一方式直接替換：
+                </p>
+                <div class="placeholder-steps">
+                  <div class="placeholder-option">
+                    <strong>方案 A：YouTube 影片嵌入（推薦）</strong>
+                    上傳至 YouTube 後，將影片 ID 填入 <code>#demo-video</code> 內的 <code>&lt;iframe src="https://www.youtube.com/embed/..."&gt;</code> 並取消註解。
+                  </div>
+                  <div class="placeholder-option">
+                    <strong>方案 B：本機 MP4 直接上傳</strong>
+                    將實測影片命名為 <code>track_demo.mp4</code> 上傳至 Neocities 根目錄，再取消註解 <code>&lt;video src="track_demo.mp4"&gt;</code>。
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 2: 系統架構圖
+         ========================================================= -->
+    <section id="architecture" class="report-section">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">System Architecture</div>
+          <h2 class="section-title">系統架構圖：PiCamera2 → 感知 → PID → Flask / PCA9685 → 馬達</h2>
+        </div>
+        <div class="section-sub">多執行緒解耦視覺辨識、即時 Web 調參與 I2C 硬體控制，並以 1Hz 寫入遙測日誌</div>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-card col-span-4">
+          <div>
+            <span class="card-tag" style="color: var(--accent-blue);">End-to-End Pipeline</span>
+            <h3>軟硬體控制資料流與安全監控架構</h3>
+            <div class="svg-box">
+              <svg viewBox="0 0 1160 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PiCamera2 到 馬達之系統架構圖">
+                <defs>
+                  <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+                  </marker>
+                  <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80"/>
+                  </marker>
+                  <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+                  </marker>
+                  <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
+                  </marker>
+                </defs>
+
+                <!-- 節點 1: PiCamera2 -->
+                <rect x="20" y="48" width="185" height="126" rx="14" fill="rgba(56,189,248,0.10)" stroke="#38bdf8" stroke-width="1.6"/>
+                <text x="112" y="76" fill="#38bdf8" font-size="12" font-weight="700" text-anchor="middle">1. 影像擷取</text>
+                <text x="112" y="99" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">PiCamera2</text>
+                <text x="112" y="122" fill="#cbd5e1" font-size="11.5" text-anchor="middle">640×480 RGB888</text>
+                <text x="112" y="140" fill="#cbd5e1" font-size="11.5" text-anchor="middle">RGB→BGR + 180°翻轉</text>
+                <text x="112" y="158" fill="#94a3b8" font-size="11" text-anchor="middle">12 FPS 迴圈節流</text>
+
+                <!-- 箭頭 1->2 -->
+                <line x1="205" y1="111" x2="238" y2="111" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+                <!-- 節點 2: LaneDetector 感知 -->
+                <rect x="242" y="30" width="225" height="162" rx="14" fill="rgba(192,132,252,0.10)" stroke="#c084fc" stroke-width="1.6"/>
+                <text x="354" y="56" fill="#c084fc" font-size="12" font-weight="700" text-anchor="middle">2. 感知模組 (lane_detection.py)</text>
+                <text x="354" y="79" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">LaneDetector</text>
+                <text x="354" y="102" fill="#cbd5e1" font-size="11.5" text-anchor="middle">HSV (V≥70, S≤100) + 1/4局部對比</text>
+                <text x="354" y="120" fill="#cbd5e1" font-size="11.5" text-anchor="middle">六邊形 ROI + minAreaRect 去反光點</text>
+                <text x="354" y="138" fill="#cbd5e1" font-size="11.5" text-anchor="middle">9層滑動視窗 + 2次多項式擬合</text>
+                <text x="354" y="156" fill="#cbd5e1" font-size="11.5" text-anchor="middle">3幀中值濾波 + 非對稱回正 EMA</text>
+                <text x="354" y="176" fill="#4ade80" font-size="11" font-weight="700" text-anchor="middle">輸出: offset (px), lane_mode</text>
+
+                <!-- 箭頭 2->3 -->
+                <line x1="467" y1="111" x2="500" y2="111" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+                <!-- 節點 3: PIDController -->
+                <rect x="504" y="42" width="195" height="138" rx="14" fill="rgba(74,222,128,0.10)" stroke="#4ade80" stroke-width="1.6"/>
+                <text x="601" y="68" fill="#4ade80" font-size="12" font-weight="700" text-anchor="middle">3. 決策控制 (pid_controller.py)</text>
+                <text x="601" y="91" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">PIDController</text>
+                <text x="601" y="114" fill="#cbd5e1" font-size="11.5" text-anchor="middle">Kp=0.18, Ki=0.0, Kd=0.12</text>
+                <text x="601" y="132" fill="#cbd5e1" font-size="11.5" text-anchor="middle">dt 正規化微分 (dt≤0.2s 限幅)</text>
+                <text x="601" y="150" fill="#cbd5e1" font-size="11.5" text-anchor="middle">單線/大偏移自動降速 + 差速分配</text>
+                <text x="601" y="168" fill="#94a3b8" font-size="11" text-anchor="middle">輸出: steering, (L_pwm, R_pwm)</text>
+
+                <!-- 箭頭 3->4 -->
+                <line x1="699" y1="111" x2="732" y2="111" stroke="#4ade80" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+
+                <!-- 節點 4: Flask & PCA9685 -->
+                <rect x="736" y="30" width="210" height="162" rx="14" fill="rgba(251,191,36,0.10)" stroke="#fbbf24" stroke-width="1.6"/>
+                <text x="841" y="56" fill="#fbbf24" font-size="12" font-weight="700" text-anchor="middle">4. 通訊與硬體驅動</text>
+                <text x="841" y="79" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">Flask / PCA9685</text>
+                <text x="841" y="102" fill="#cbd5e1" font-size="11.5" text-anchor="middle">MJPEG 14FPS (Q=35) + 即時調參</text>
+                <text x="841" y="120" fill="#cbd5e1" font-size="11.5" text-anchor="middle">LOBOROBOT2 I2C 指令去重</text>
+                <text x="841" y="138" fill="#cbd5e1" font-size="11.5" text-anchor="middle">緩啟動限斜率 (max +6/週期)</text>
+                <text x="841" y="156" fill="#cbd5e1" font-size="11.5" text-anchor="middle">反轉死區 0.12s + 鎖互斥保護</text>
+                <text x="841" y="176" fill="#f87171" font-size="11" font-weight="700" text-anchor="middle">5s 心跳超時 / 0.8s 失線急停</text>
+
+                <!-- 箭頭 4->5 -->
+                <line x1="946" y1="111" x2="979" y2="111" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arrow-amber)"/>
+
+                <!-- 節點 5: 馬達與雲台 -->
+                <rect x="983" y="42" width="157" height="138" rx="14" fill="rgba(248,113,113,0.10)" stroke="#f87171" stroke-width="1.6"/>
+                <text x="1061" y="68" fill="#f87171" font-size="12" font-weight="700" text-anchor="middle">5. 致動器輸出</text>
+                <text x="1061" y="91" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">4 輪馬達 &amp; 雲台</text>
+                <text x="1061" y="114" fill="#cbd5e1" font-size="11.5" text-anchor="middle">前向差速 Ch 0..3</text>
+                <text x="1061" y="132" fill="#cbd5e1" font-size="11.5" text-anchor="middle">急彎內輪降至 0 PWM</text>
+                <text x="1061" y="150" fill="#cbd5e1" font-size="11.5" text-anchor="middle">外輪上限 32 PWM</text>
+                <text x="1061" y="168" fill="#94a3b8" font-size="11" text-anchor="middle">SG90 0.35s 釋放防抖</text>
+
+                <!-- 下層支線: Flask Web UI + CSV 日誌 + 安全監控 -->
+                <rect x="242" y="232" width="280" height="96" rx="14" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.18)" stroke-width="1.2"/>
+                <text x="382" y="258" fill="#38bdf8" font-size="13" font-weight="700" text-anchor="middle">前端控制台 (templates/index.html)</text>
+                <text x="382" y="280" fill="#cbd5e1" font-size="11.5" text-anchor="middle">/video_feed · /get_status · /update_params</text>
+                <text x="382" y="299" fill="#94a3b8" font-size="11" text-anchor="middle">即時調整 L/S/ROI/PID 與保存 config.json</text>
+
+                <rect x="570" y="232" width="280" height="96" rx="14" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.18)" stroke-width="1.2"/>
+                <text x="710" y="258" fill="#c084fc" font-size="13" font-weight="700" text-anchor="middle">遙測記錄器 (car_status_log.csv)</text>
+                <text x="710" y="280" fill="#cbd5e1" font-size="11.5" text-anchor="middle">1 Hz 寫入 Mode, Connection, Cmd, Offset, Temp</text>
+                <text x="710" y="299" fill="#94a3b8" font-size="11" text-anchor="middle">供離線診斷、熱穩定性與斷線安全稽核</text>
+
+                <rect x="898" y="232" width="242" height="96" rx="14" fill="rgba(248,113,113,0.08)" stroke="rgba(248,113,113,0.45)" stroke-width="1.2"/>
+                <text x="1019" y="258" fill="#f87171" font-size="13" font-weight="700" text-anchor="middle">多層安全看門狗</text>
+                <text x="1019" y="280" fill="#cbd5e1" font-size="11.5" text-anchor="middle">Heartbeat &gt; 5.0s → 強制 stop()</text>
+                <text x="1019" y="299" fill="#cbd5e1" font-size="11.5" text-anchor="middle">Lost &gt; 0.8s / atexit → 停機重置 PID</text>
+
+                <!-- 垂直連接線 -->
+                <path d="M 841 192 L 841 212 L 382 212 L 382 230" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow-blue)"/>
+                <path d="M 710 212 L 710 230" fill="none" stroke="#c084fc" stroke-width="1.5" stroke-dasharray="4 4"/>
+                <path d="M 841 212 L 1019 212 L 1019 230" fill="none" stroke="#f87171" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow-red)"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-card col-span-1">
+          <div>
+            <span class="card-tag" style="color: var(--accent-blue);">app.py</span>
+            <h4>主控與差速整合</h4>
+            <p style="margin-top: 8px; font-size: 0.83rem;">
+              協調 <code>camera_and_lane_worker</code>（12 FPS）與 MJPEG 串流（14 FPS），執行 <code>compute_differential_speeds</code> 與 5s 心跳斷線緊急煞車。
+            </p>
+          </div>
+        </div>
+
+        <div class="bento-card col-span-1">
+          <div>
+            <span class="card-tag" style="color: var(--accent-purple);">lane_detection.py</span>
+            <h4>抗反光曲線感知</h4>
+            <p style="margin-top: 8px; font-size: 0.83rem;">
+              以 HSV 搭配 1/4 解析度高斯背景相減濾除木地板大面積反光，並用 <code>minAreaRect</code> 剔除光斑後以 9 層滑動視窗擬合二次曲線。
+            </p>
+          </div>
+        </div>
+
+        <div class="bento-card col-span-1">
+          <div>
+            <span class="card-tag" style="color: var(--accent-green);">pid_controller.py</span>
+            <h4>dt 正規化 PID</h4>
+            <p style="margin-top: 8px; font-size: 0.83rem;">
+              計算真實取樣週期 <code>dt</code> 並設上限 <code>0.2s</code> 與積分限幅 <code>±50.0</code>，避免幀率波動或暫停造成微分突波。
+            </p>
+          </div>
+        </div>
+
+        <div class="bento-card col-span-1">
+          <div>
+            <span class="card-tag" style="color: var(--accent-amber);">motor_control.py</span>
+            <h4>I2C 強健馬達驅動</h4>
+            <p style="margin-top: 8px; font-size: 0.83rem;">
+              以互斥鎖與指令去重防止匯流排飽和；實施上行斜率限制（+6/步）與 0.12s 換向死區防止電池壓降重啟。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 3: 測試規格與案例設計
+         ========================================================= -->
+    <section id="test-spec" class="report-section">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Test Specification &amp; Cases</div>
+          <h2 class="section-title">測試規格與案例設計矩陣（4 大類 × 8 項驗證案例）</h2>
+        </div>
+        <div class="section-sub">涵蓋硬體匯流排、電腦視覺 A/B、閉環控制與安全效能之量化通過準則</div>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-card col-span-4">
+          <div>
+            <span class="card-tag" style="color: var(--accent-blue);">Test Plan Matrix</span>
+            <h3>測試規格總表</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>案例編號</th>
+                    <th>測試類別</th>
+                    <th>測試目標</th>
+                    <th>測試環境 / 輸入條件</th>
+                    <th>量化通過準則 (Pass Criteria)</th>
+                    <th>實測結果</th>
+                    <th>狀態</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>TC-I2C-01</code></td>
+                    <td>I2C / 馬達</td>
+                    <td>急彎前向差速與無反轉驗證</td>
+                    <td>MockRobot 模擬 Offset=±130px</td>
+                    <td>內側 PWM 降至 <code>0</code> 且維持 <code>FORWARD</code>（不反轉）；外側 ≤ <code>32</code></td>
+                    <td>內側 <code>0 PWM</code>、外側 <code>32.0</code></td>
+                    <td><span class="status-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>TC-I2C-02</code></td>
+                    <td>I2C / 馬達</td>
+                    <td>防壓降緩啟動與指令去重</td>
+                    <td>靜止啟動目標 40；連續 50 次同指令</td>
+                    <td>PWM 每次上升 ≤ <code>6</code>；同指令於 <code>min_interval</code> 內略過</td>
+                    <td><code>10→16→22→28→34→36</code>；寫入減 <code>92%</code></td>
+                    <td><span class="status-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>TC-VIS-01</code></td>
+                    <td>視覺 A/B</td>
+                    <td>木地板多重反光斑點抑制</td>
+                    <td>3 處鏡面反光光暈 + 頂部邊緣亮斑</td>
+                    <td>維持 <code>both</code> 雙線鎖定，中心偏移誤差 &lt; <code>18 px</code></td>
+                    <td>Improved <code>0.15 px</code>（基準 1.00 px）</td>
+                    <td><span class="status-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>TC-VIS-02</code></td>
+                    <td>視覺 A/B</td>
+                    <td>大角度單線外彎追蹤與預瞄</td>
+                    <td>單側外彎弧線（<code>S3_Sweeping_Curve</code>）</td>
+                    <td>維持 <code>left_only</code> 穩定鎖定並提供主動轉向預瞄</td>
+                    <td>Improved <code>+72.04 px</code>（單幀達 +93.9 px）</td>
+                    <td><span class="status-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>TC-PID-01</code></td>
+                    <td>PID / 控制</td>
+                    <td>線性/急彎分區差速曲線與死區</td>
+                    <td>Offset 掃描 <code>-140 ~ +140 px</code></td>
+                    <td><code>|err|&lt;10px</code> 等速直行；10~95px 內輪≥10；&gt;95px 平滑降為 0</td>
+                    <td>29 組全數吻合分區曲線</td>
+                    <td><span class="status-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>TC-PID-02</code></td>
+                    <td>PID / 控制</td>
+                    <td>FPS 抖動與暫停後微分保護</td>
+                    <td>模擬 <code>dt=0.5s</code> 暫停後誤差變化 +10px</td>
+                    <td><code>dt</code> 限幅於 <code>0.2s</code>，輸出平滑無尖峰</td>
+                    <td>輸出 <code>16.80</code>（無爆衝）</td>
+                    <td><span class="status-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>TC-SAFE-01</code></td>
+                    <td>安全機制</td>
+                    <td>5s 心跳斷線急停與 0.8s 失線保護</td>
+                    <td>實機 <code>car_status_log.csv</code> 1,411 筆稽核</td>
+                    <td><code>Connection=Lost</code> 時 <code>Command</code> 必為 <code>stop</code> (0 違規)</td>
+                    <td>24 次斷線 <code>100%</code> 急停（0/635 違規）</td>
+                    <td><span class="status-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>TC-PERF-01</code></td>
+                    <td>系統效能</td>
+                    <td>RPi 5 長時運作熱穩定與處理延遲</td>
+                    <td>51 分鐘連續運作 + 合成影格延遲評測</td>
+                    <td>CPU 溫度 &lt; <code>75°C</code>（遠離 80°C 降頻）；單幀 &lt; <code>83ms</code> (12 FPS)</td>
+                    <td>平均 <code>46.35°C</code>（最高 <code>50.5°C</code>）；<code>17~44ms</code></td>
+                    <td><span class="status-pass">PASS</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 4: 測試類別 1 — I2C / Flask / 馬達驗證
+         ========================================================= -->
+    <section id="cat-i2c" class="report-section">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Category 01 · I2C / Flask / Motor Verification</div>
+          <h2 class="section-title">類別一：I2C 匯流排穩定、Flask 串流節流與防壓降馬達驗證</h2>
+        </div>
+        <div class="section-sub">問題 → 證據 → 方案 → 前後比較 → 結論</div>
+      </div>
+
+      <div class="bento-grid">
+        <!-- 五段式邏輯流 -->
+        <div class="bento-card col-span-4">
+          <div>
+            <span class="card-tag" style="color: var(--accent-amber);">Structured Engineering Flow</span>
+            <h3>I2C 與馬達控制工程驗證流程</h3>
+            <div class="logic-flow">
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-red);">1. 問題 Problem</span>
+                <p>高頻控制迴圈重複寫入相同 I2C 指令易塞車；靜止突加高 PWM 或急彎反轉會觸發電池瞬間壓降（Brownout），導致 Pi 重開機。</p>
+              </div>
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-blue);">2. 證據 Evidence</span>
+                <p>審閱 <code>auto_drive_teacher.py</code> 與實測：每 30ms 無條件重送 4 顆馬達 <code>MotorRun</code>（133 次/秒 I2C 寫入），且靜止或反轉瞬衝電流過高。</p>
+              </div>
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-purple);">3. 方案 Solution</span>
+                <p>在 <code>MotorController</code> 加入 <code>threading.Lock</code>、指令狀態去重、緩啟動斜率限制（<code>diff_max_step_up=6</code>）、換向 0.12s 死區及急彎內輪 0 PWM（不反轉）。</p>
+              </div>
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-amber);">4. 前後比較 A/B</span>
+                <p>連續 50 次同指令實測：I2C 寫入由 200 次降為 16 次（減量 92%）；靜止至 36 PWM 拆分為 6 階平順攀升；雲台於 0.35s 後釋放 PWM 停止抖動。</p>
+              </div>
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-green);">5. 結論 Conclusion</span>
+                <p><code>test_differential_motor_and_sharp_turn_no_reverse</code> 全數通過，消除匯流排壅塞與電源壓降風險，且 Flask MJPEG 延遲穩定。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG: Before vs After 緩啟動波形圖 -->
+        <div class="bento-card col-span-2">
+          <div>
+            <span class="card-tag" style="color: var(--accent-blue);">Slew-Rate Ramp Verification</span>
+            <h3>防壓降緩啟動 PWM 曲線（Before vs After）</h3>
+            <div class="svg-box">
+              <svg viewBox="0 0 540 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="馬達緩啟動曲線圖">
+                <!-- 網格線 -->
+                <line x1="55" y1="30" x2="55" y2="215" stroke="#475569" stroke-width="1.2"/>
+                <line x1="55" y1="215" x2="510" y2="215" stroke="#475569" stroke-width="1.2"/>
+                <line x1="55" y1="169" x2="510" y2="169" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4"/>
+                <line x1="55" y1="123" x2="510" y2="123" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4"/>
+                <line x1="55" y1="77" x2="510" y2="77" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4"/>
+                <line x1="55" y1="31" x2="510" y2="31" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4"/>
+
+                <!-- Y 軸刻度 (0..40 PWM) -->
+                <text x="45" y="219" fill="#94a3b8" font-size="11" text-anchor="end">0</text>
+                <text x="45" y="173" fill="#94a3b8" font-size="11" text-anchor="end">10</text>
+                <text x="45" y="127" fill="#94a3b8" font-size="11" text-anchor="end">20</text>
+                <text x="45" y="81" fill="#94a3b8" font-size="11" text-anchor="end">30</text>
+                <text x="45" y="35" fill="#94a3b8" font-size="11" text-anchor="end">40</text>
+                <text x="16" y="125" fill="#cbd5e1" font-size="11" text-anchor="middle" transform="rotate(-90 16 125)">PWM</text>
+
+                <!-- X 軸刻度 (週期 0..7) -->
+                <text x="70" y="233" fill="#94a3b8" font-size="11" text-anchor="middle">T0</text>
+                <text x="132" y="233" fill="#94a3b8" font-size="11" text-anchor="middle">C1</text>
+                <text x="194" y="233" fill="#94a3b8" font-size="11" text-anchor="middle">C2</text>
+                <text x="256" y="233" fill="#94a3b8" font-size="11" text-anchor="middle">C3</text>
+                <text x="318" y="233" fill="#94a3b8" font-size="11" text-anchor="middle">C4</text>
+                <text x="380" y="233" fill="#94a3b8" font-size="11" text-anchor="middle">C5</text>
+                <text x="442" y="233" fill="#94a3b8" font-size="11" text-anchor="middle">C6</text>
+                <text x="495" y="233" fill="#94a3b8" font-size="11" text-anchor="middle">C7</text>
+
+                <!-- Before 曲線: T0=0 -> C1=40 階躍突波 -->
+                <polyline points="70,215 132,31 495,31" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4"/>
+                <circle cx="132" cy="31" r="4.5" fill="#f87171"/>
+                <text x="142" y="24" fill="#f87171" font-size="11" font-weight="700">Before: 瞬間衝上 40 PWM (壓降風險)</text>
+
+                <!-- After 曲線: 0 -> 10 -> 16 -> 22 -> 28 -> 34 -> 36 -> 36 -->
+                <polyline points="70,215 132,169 194,141 256,114 318,86 380,59 442,49 495,49" fill="none" stroke="#4ade80" stroke-width="3"/>
+                <circle cx="70" cy="215" r="4" fill="#4ade80"/>
+                <circle cx="132" cy="169" r="4.5" fill="#4ade80"/>
+                <circle cx="194" cy="141" r="4.5" fill="#4ade80"/>
+                <circle cx="256" cy="114" r="4.5" fill="#4ade80"/>
+                <circle cx="318" cy="86" r="4.5" fill="#4ade80"/>
+                <circle cx="380" cy="59" r="4.5" fill="#4ade80"/>
+                <circle cx="442" cy="49" r="4.5" fill="#4ade80"/>
+                <text x="315" y="138" fill="#4ade80" font-size="11" font-weight="700">After: +6/步緩啟動至上限 36</text>
+              </svg>
+            </div>
+            <p style="margin-top: 8px; font-size: 0.82rem;">
+              實測序列：<code>[(10,0), (16,0), (22,0), (28,0), (34,0), (36,0)]</code>，有效緩衝啟動電流；且減速或急煞時允許立即降至 0 不受斜率限制。
+            </p>
+          </div>
+        </div>
+
+        <!-- Before vs After 對照表 -->
+        <div class="bento-card col-span-2">
+          <div>
+            <span class="card-tag" style="color: var(--accent-green);">Before vs After Comparison</span>
+            <h3>I2C、Flask 串流與硬體驅動改善對照</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>項目</th>
+                    <th>改善前 (Baseline)</th>
+                    <th>改善後 (Improved)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>I2C 指令傳送</strong></td>
+                    <td>每迴圈重複寫入 <code>MotorRun</code>（50 次送 200 筆寫入）</td>
+                    <td><code>_should_skip</code> 狀態去重（實測減量 <strong>92%</strong>）</td>
+                  </tr>
+                  <tr>
+                    <td><strong>靜止啟動與換向</strong></td>
+                    <td>直接送目標 PWM，反轉無停頓</td>
+                    <td>兩段緩啟動 + 反轉死區 <code>0.12s</code> + 上升限 <code>+6/步</code></td>
+                  </tr>
+                  <tr>
+                    <td><strong>急彎內側輪</strong></td>
+                    <td>原地轉向反轉兩輪（高電流風險）</td>
+                    <td>內側降至 <code>0 PWM (FORWARD)</code>，絕不反轉</td>
+                  </tr>
+                  <tr>
+                    <td><strong>雲台 SG90 伺服</strong></td>
+                    <td>持續供電且在鎖內 <code>sleep</code> 阻塞 I2C</td>
+                    <td><code>t_time=0</code> 非阻塞 + <code>0.35s</code> 後自動釋放 PWM</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Flask 影像串流</strong></td>
+                    <td>無幀同步輪詢、JPEG Q=80 佔 Wi-Fi 頻寬</td>
+                    <td><code>threading.Condition</code> 同步 + Q=35 + 14 FPS 上限</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 5: 測試類別 2 — 視覺辨識改善與 A/B
+         ========================================================= -->
+    <section id="cat-vision" class="report-section">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Category 02 · Vision Improvement &amp; A/B Benchmark</div>
+          <h2 class="section-title">類別二：木地板抗反光視覺辨識改善與 A/B 比較</h2>
+        </div>
+        <div class="section-sub">問題 → 證據 → 方案 → 前後比較 → 結論</div>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-card col-span-4">
+          <div>
+            <span class="card-tag" style="color: var(--accent-purple);">Structured Engineering Flow</span>
+            <h3>視覺辨識 A/B 改善流程</h3>
+            <div class="logic-flow">
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-red);">1. 問題 Problem</span>
+                <p>淺色木地板反光嚴重、貼近膠帶的圓形光點容易劫持質心，且大弧度單線彎道在基準直線/包圍盒做法下無法準確預瞄遠方弧線。</p>
+              </div>
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-blue);">2. 證據 Evidence</span>
+                <p>在 <code>S1/S2</code> 基準版均有 <code>1.00 px</code> 靜態偏差且未濾除光暈；<code>S3_Sweeping_Curve</code> 基準版僅取矩形框中心（<code>+60.0 px</code>），缺少遠景彎道預瞄。</p>
+              </div>
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-purple);">3. 方案 Solution</span>
+                <p>改採 HSV + 1/4 降採樣高斯背景相減、<code>minAreaRect</code> 寬高與光暈過濾、9 層聚類防劫持滑動視窗，並以二次多項式加權近遠 Lookahead。</p>
+              </div>
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-amber);">4. 前後比較 A/B</span>
+                <p>S1/S2 偏移誤差由 <code>1.00 px</code> 降至 <code>0.00 / 0.15 px</code>；S3 彎道預瞄偏移由 <code>+60.0 px</code> 提升至 <code>+72.04 px</code>（即時單幀達 +93.9 px）。</p>
+              </div>
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-green);">5. 結論 Conclusion</span>
+                <p>新版 <code>LaneDetector</code> 在反光抑制與大角度彎道預瞄表現均顯著優於基準版，同時維持 <code>17~44 ms</code> 即時運算效能。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 實際 OpenCV A/B 比較圖 1 -->
+        <div class="bento-card col-span-2">
+          <div>
+            <span class="card-tag" style="color: var(--accent-blue);">Visual A/B · Multi-Glare (S2)</span>
+            <h3>多重反光光暈干擾測試 (Before vs After)</h3>
+            <p style="margin-top: 6px; font-size: 0.83rem;">
+              左側基準版於 ROI 內雖鎖定雙線（Err: -1 px），但未建構二次曲線與遠景預瞄；右側新版透過局部對比與 <code>minAreaRect</code> 濾除 4 處光斑，精準擬合左右雙線與黃色中心軌跡（誤差 <code>0.15 px</code>）。
+            </p>
+            <div class="media-box">
+              <img src="vision_ab_glare.png" alt="多重反光 A/B 比較圖">
+            </div>
+          </div>
+        </div>
+
+        <!-- 實際 OpenCV A/B 比較圖 2 -->
+        <div class="bento-card col-span-2">
+          <div>
+            <span class="card-tag" style="color: var(--accent-green);">Visual A/B · Sweeping Curve (S3)</span>
+            <h3>大角度外彎追蹤與 Lookahead 預瞄 (Before vs After)</h3>
+            <p style="margin-top: 6px; font-size: 0.83rem;">
+              左側基準版僅取輪廓包圍盒中心點（<code>+60.0 px</code>）；右側新版追蹤整條弧線並結合近景 <code>y_eval</code> 與遠景 <code>y_look</code> 加權，提早給出 <code>+93.9 px</code>（<code>[Curve R]</code>）大轉向預瞄。
+            </p>
+            <div class="media-box">
+              <img src="vision_ab_curve.png" alt="大角度外彎 A/B 比較圖">
+            </div>
+          </div>
+        </div>
+
+        <!-- 量化比較表 + SVG 長條圖 -->
+        <div class="bento-card col-span-4">
+          <div>
+            <span class="card-tag" style="color: var(--accent-amber);">Quantitative A/B Results</span>
+            <h3>3 大場景視覺辨識量化 A/B 比較表（來源：<code>vision_ab_benchmark.csv</code>）</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>測試場景 (Scenario)</th>
+                    <th>理論真值</th>
+                    <th>Baseline 偵測率</th>
+                    <th>Baseline 偏移 / 誤差</th>
+                    <th>Baseline 延遲</th>
+                    <th>Improved 模式與偵測率</th>
+                    <th>Improved 偏移 / 誤差</th>
+                    <th>Improved 延遲</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>S1_Clean_Straight</code>（乾淨雙直線）</td>
+                    <td><code>0.0 px</code></td>
+                    <td>100.0%</td>
+                    <td>-1.00 px（誤差 1.00）</td>
+                    <td>28.27 ms</td>
+                    <td><code>both</code> (100.0%)</td>
+                    <td><strong>-0.00 px（誤差 0.00）</strong></td>
+                    <td>44.39 ms</td>
+                  </tr>
+                  <tr>
+                    <td><code>S2_Multi_Glare</code>（4 處反光干擾）</td>
+                    <td><code>0.0 px</code></td>
+                    <td>100.0%</td>
+                    <td>-1.00 px（誤差 1.00）</td>
+                    <td>10.92 ms</td>
+                    <td><code>both</code> (100.0%)</td>
+                    <td><strong>-0.15 px（誤差 0.15）</strong></td>
+                    <td>30.17 ms</td>
+                  </tr>
+                  <tr>
+                    <td><code>S3_Sweeping_Curve</code>（大角度單線外彎）</td>
+                    <td><code>Curve (&gt;0)</code></td>
+                    <td>100.0%</td>
+                    <td>+60.00 px（無曲線擬合）</td>
+                    <td>7.37 ms</td>
+                    <td><code>left_only</code> (100.0%)</td>
+                    <td><strong>+72.04 px（主動轉向預瞄）</strong></td>
+                    <td>17.23 ms</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 6: 測試類別 3 — PID 與差速控制量化
+         ========================================================= -->
+    <section id="cat-pid" class="report-section">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Category 03 · PID &amp; Differential Control Quantification</div>
+          <h2 class="section-title">類別三：dt 正規化 PID 與 4 輪前向差速控制量化</h2>
+        </div>
+        <div class="section-sub">問題 → 證據 → 方案 → 前後比較 → 結論</div>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-card col-span-4">
+          <div>
+            <span class="card-tag" style="color: var(--accent-green);">Structured Engineering Flow</span>
+            <h3>PID 與差速控制工程驗證流程</h3>
+            <div class="logic-flow">
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-red);">1. 問題 Problem</span>
+                <p>舊版 PD 直接用相鄰兩幀誤差差值做微分，受 FPS 波動影響劇烈；大偏移時兩輪 PWM 差異過大（最高衝到 64），易打滑或壓降。</p>
+              </div>
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-blue);">2. 證據 Evidence</span>
+                <p>掃描 <code>Offset = ±130 px</code>：基準版輸出 <code>62 / 7 PWM</code>（無上限保護且固定基底 35）；暫停 0.5 秒後復歸易造成 D 項突波。</p>
+              </div>
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-purple);">3. 方案 Solution</span>
+                <p>實作 <code>PIDController</code>（真實 <code>dt</code> 微分與 <code>dt≤0.2s</code> 限幅、抗積分飽和 <code>±50</code>），並將 <code>compute_differential_speeds</code> 劃分為死區、平緩過彎與急彎三區段。</p>
+              </div>
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-amber);">4. 前後比較 A/B</span>
+                <p><code>±10 px</code> 內等速直行；10~95px 內側保底 <code>10 PWM</code>；<code>&gt;95 px</code> 內側線性收斂至 <code>0 PWM</code> 且外側封頂 <code>32 PWM</code>（較基準 64 降幅 50%）。</p>
+              </div>
+              <div class="logic-step">
+                <span class="step-label" style="color: var(--accent-green);">5. 結論 Conclusion</span>
+                <p>達成平順過彎與急彎精準轉向，同時保證外側最高 <code>32 PWM</code> 不觸發電源壓降（<code>DEFAULT_CONFIG</code> 預設微調基礎速為 <code>20</code>）。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG: 差速 PWM 曲線圖 (Left vs Right across Offset -140..+140) -->
+        <div class="bento-card col-span-3">
+          <div>
+            <span class="card-tag" style="color: var(--accent-blue);">Differential PWM Response Curve</span>
+            <h3>左右輪 PWM 隨偏移量變化曲線（<code>base_speed=25, Kp=0.18</code>，來源：<code>pid_motor_benchmark.csv</code>）</h3>
+            <div class="svg-box">
+              <svg viewBox="0 0 760 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="差速馬達左右輪 PWM 曲線">
+                <!-- 區間底色: 死區 ±10px 與急彎 >95px -->
+                <rect x="65" y="25" width="109" height="205" fill="rgba(248,113,113,0.06)"/>
+                <rect x="615" y="25" width="109" height="205" fill="rgba(248,113,113,0.06)"/>
+                <rect x="371" y="25" width="47" height="205" fill="rgba(56,189,248,0.08)"/>
+
+                <!-- 座標軸與水平參考線 (0..70 PWM: y = 230 - pwm * 2.8) -->
+                <line x1="65" y1="25" x2="65" y2="230" stroke="#475569" stroke-width="1.2"/>
+                <line x1="65" y1="230" x2="724" y2="230" stroke="#475569" stroke-width="1.2"/>
+                <line x1="65" y1="140.4" x2="724" y2="140.4" stroke="rgba(251,191,36,0.35)" stroke-dasharray="5 4"/>
+                <text x="720" y="135" fill="#fbbf24" font-size="10.5" text-anchor="end">新版外側上限 32 PWM</text>
+
+                <!-- Y 軸刻度 -->
+                <text x="55" y="234" fill="#94a3b8" font-size="11" text-anchor="end">0</text>
+                <text x="55" y="206" fill="#94a3b8" font-size="11" text-anchor="end">10</text>
+                <text x="55" y="178" fill="#94a3b8" font-size="11" text-anchor="end">20</text>
+                <text x="55" y="144" fill="#fbbf24" font-size="11" text-anchor="end">32</text>
+                <text x="55" y="118" fill="#94a3b8" font-size="11" text-anchor="end">40</text>
+                <text x="55" y="62" fill="#94a3b8" font-size="11" text-anchor="end">60</text>
+
+                <!-- X 軸刻度: x = 394.5 + offset * 2.35 -->
+                <text x="65" y="248" fill="#94a3b8" font-size="10.5" text-anchor="middle">-140</text>
+                <text x="160" y="248" fill="#94a3b8" font-size="10.5" text-anchor="middle">-100</text>
+                <text x="277" y="248" fill="#94a3b8" font-size="10.5" text-anchor="middle">-50</text>
+                <text x="394.5" y="248" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">0 px</text>
+                <text x="512" y="248" fill="#94a3b8" font-size="10.5" text-anchor="middle">+50</text>
+                <text x="630" y="248" fill="#94a3b8" font-size="10.5" text-anchor="middle">+100</text>
+                <text x="724" y="248" fill="#94a3b8" font-size="10.5" text-anchor="middle">+140</text>
+
+                <!-- 區域標籤 -->
+                <text x="118" y="42" fill="#f87171" font-size="10.5" font-weight="700" text-anchor="middle">急左彎區 (&lt;-95)</text>
+                <text x="394.5" y="42" fill="#38bdf8" font-size="10.5" font-weight="700" text-anchor="middle">死區 ±10</text>
+                <text x="670" y="42" fill="#f87171" font-size="10.5" font-weight="700" text-anchor="middle">急右彎區 (&gt;+95)</text>
+
+                <!-- Baseline Left PWM (虛線灰紫) -->
+                <polyline points="65,216 160,190.8 277,162.8 394.5,132 512,104 630,73.2 724,50.8" fill="none" stroke="rgba(148,163,184,0.45)" stroke-width="2" stroke-dasharray="5 4"/>
+                <!-- Baseline Right PWM (虛線灰紫) -->
+                <polyline points="65,50.8 160,73.2 277,104 394.5,132 512,162.8 630,190.8 724,216" fill="none" stroke="rgba(148,163,184,0.45)" stroke-width="2" stroke-dasharray="5 4"/>
+
+                <!-- Improved Left PWM (實線藍色 #38bdf8): y = 230 - pwm*2.8 -->
+                <polyline points="65,230 89,230 112.5,222 136,214 159.5,206 183,189.4 206.5,186.6 230,183.8 253.5,181 277,179.6 300.5,179.6 324,175.1 347.5,170.1 371,165.0 394.5,160 418,155.0 441.5,149.9 465,144.9 488.5,140.4 512,140.4 535.5,140.4 559,140.4 582.5,140.4 606,140.4 629.5,140.4 653,140.4 676.5,140.4 700,140.4 723.5,140.4" fill="none" stroke="#38bdf8" stroke-width="3"/>
+
+                <!-- Improved Right PWM (實線綠色 #4ade80) -->
+                <polyline points="65,140.4 89,140.4 112.5,140.4 136,140.4 159.5,140.4 183,140.4 206.5,140.4 230,140.4 253.5,140.4 277,140.4 300.5,140.4 324,144.9 347.5,149.9 371,155.0 394.5,160 418,165.0 441.5,170.1 465,175.1 488.5,179.6 512,179.6 535.5,181 559,183.8 582.5,186.6 606,189.4 629.5,206 653,214 676.5,222 700,230 723.5,230" fill="none" stroke="#4ade80" stroke-width="3"/>
+
+                <!-- 圖例 -->
+                <line x1="80" y1="268" x2="105" y2="268" stroke="#38bdf8" stroke-width="3"/>
+                <text x="112" y="272" fill="#cbd5e1" font-size="11">Improved 左輪 PWM</text>
+                <line x1="245" y1="268" x2="270" y2="268" stroke="#4ade80" stroke-width="3"/>
+                <text x="277" y="272" fill="#cbd5e1" font-size="11">Improved 右輪 PWM</text>
+                <line x1="415" y1="268" x2="440" y2="268" stroke="rgba(148,163,184,0.65)" stroke-width="2" stroke-dasharray="5 4"/>
+                <text x="447" y="272" fill="#94a3b8" font-size="11">Baseline PD (最高達 64 PWM)</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-card col-span-1">
+          <div>
+            <span class="card-tag" style="color: var(--accent-purple);">PID Metrics</span>
+            <h3>關鍵控制參數與實測值</h3>
+            <div class="repo-tree" style="margin-top: 10px; font-size: 0.78rem;">
+<pre>Kp = 0.18 | Ki = 0.0 | Kd = 0.12
+turn_threshold = 10 px
+base_speed (config) = 20 (測試用 25)
+dt_clamp = 0.20 s
+integral_limit = ±50.0
+output_limit = ±100.0
+
+[實測範例點]
+Offset =   0px → L=25.0, R=25.0
+Offset = +50px → L=32.0, R=18.0
+Offset =+100px → L=32.0, R= 8.57
+Offset =+130px → L=32.0, R= 0.00</pre>
+            </div>
+            <div class="success-box" style="margin-top: 12px;">
+              <strong>暫停保護實測：</strong>
+              <p style="font-size: 0.8rem;">模擬停頓 0.5s 後誤差變化 +10px，<code>PIDController</code> 藉由 <code>dt≤0.2s</code> 限幅將輸出穩定在 <code>16.80</code>。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 8: 實際 CSV、關鍵程式、SOP 與 AI 協作紀錄
+         ========================================================= -->
+    <section id="evidence" class="report-section">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">CSV Data · Key Code · Reproducibility SOP</div>
+          <h2 class="section-title">實測 CSV 數據預覽、關鍵程式片段與重現 SOP</h2>
+        </div>
+        <div class="section-sub">以實測遙測與基準 CSV 數據佐證安全急煞、視覺誤差與差速控制行為</div>
+      </div>
+
+      <div class="bento-grid">
+        <!-- CSV 互動預覽與說明 -->
+        <div class="bento-card col-span-4">
+          <div>
+            <span class="card-tag" style="color: var(--accent-blue);">Real CSV Evidence</span>
+            <h3>實測與基準 CSV 數據預覽與解讀</h3>
+            <div class="tab-bar" role="tablist">
+              <button class="tab-btn active" data-tab="tab-real">實機遙測節錄 (car_status_log.csv)</button>
+              <button class="tab-btn" data-tab="tab-vision">視覺 A/B 數據 (vision_ab_benchmark.csv)</button>
+              <button class="tab-btn" data-tab="tab-pid">PID 差速掃描 (pid_motor_benchmark.csv)</button>
+            </div>
+
+            <div id="tab-real" class="tab-panel active">
+              <div class="success-box" style="margin-top: 12px;">
+                <strong>數據解讀重點（實機 1Hz 遙測共 1,411 筆，節錄關鍵斷線轉折列）：</strong>
+                <p style="font-size: 0.82rem;">
+                  <code>Connection</code> 代表網頁心跳狀態（超時 <code>5.0s</code> 轉為 <code>Lost</code>），<code>Command</code> 為當下馬達指令，<code>Offset</code> 為車道中心偏移量。請留意紅底標記的 <strong>Row 24（15:15:52）</strong> 與 <strong>Row 524（15:35:34）</strong>：小車原先正在執行 <code>left</code> 或 <code>backward</code> 移動，一旦連線變為 <code>Lost</code>，同一秒內 <code>Command</code> 立即強制切換為 <code>stop</code>，驗證斷線保護零延遲且全 635 筆斷線列皆無漏煞；同時 <code>CPU_Temp(C)</code> 穩定在 <code>46~48°C</code>。
+                </p>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Row</th>
+                      <th>Timestamp</th>
+                      <th>Mode</th>
+                      <th>Connection</th>
+                      <th>Command</th>
+                      <th>Offset (px)</th>
+                      <th>Steering</th>
+                      <th>CPU_Temp(C)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>21</td><td>2026-10-21 15:15:49</td><td>Manual</td><td>OK</td><td><code>left</code></td><td>0.0</td><td>0.0</td><td>48.3</td></tr>
+                    <tr><td>22</td><td>2026-10-21 15:15:50</td><td>Manual</td><td>OK</td><td><code>left</code></td><td>-37.62</td><td>0.0</td><td>47.7</td></tr>
+                    <tr><td>23</td><td>2026-10-21 15:15:51</td><td>Manual</td><td>OK</td><td><code>left</code></td><td>-3.56</td><td>0.0</td><td>47.7</td></tr>
+                    <tr style="background: rgba(248,113,113,0.10);"><td>24</td><td>2026-10-21 15:15:52</td><td>Manual</td><td><strong style="color: var(--accent-red);">Lost</strong></td><td><strong style="color: var(--accent-green);">stop</strong></td><td>0.0</td><td>0.0</td><td>46.1</td></tr>
+                    <tr><td>522</td><td>2026-10-21 15:35:32</td><td>Manual</td><td>OK</td><td><code>backward</code></td><td>0.0</td><td>0.0</td><td>46.6</td></tr>
+                    <tr><td>523</td><td>2026-10-21 15:35:33</td><td>Manual</td><td>OK</td><td><code>backward</code></td><td>0.0</td><td>0.0</td><td>48.3</td></tr>
+                    <tr style="background: rgba(248,113,113,0.10);"><td>524</td><td>2026-10-21 15:35:34</td><td>Manual</td><td><strong style="color: var(--accent-red);">Lost</strong></td><td><strong style="color: var(--accent-green);">stop</strong></td><td>0.0</td><td>0.0</td><td>47.7</td></tr>
+                    <tr><td>525</td><td>2026-10-21 15:35:35</td><td>Manual</td><td>OK</td><td><code>right</code></td><td>0.0</td><td>0.0</td><td>47.7</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="tab-vision" class="tab-panel">
+              <div class="success-box" style="margin-top: 12px;">
+                <strong>數據解讀重點（Baseline 基準版 vs Improved 新版 3 大場景實測）：</strong>
+                <p style="font-size: 0.82rem;">
+                  在 <code>S1_Clean_Straight</code> 與 <code>S2_Multi_Glare</code>（含 4 處木地板反光光暈）中，新版偏移誤差由基準版的 <code>1.00 px</code> 收斂至 <code>0.00 / 0.15 px</code>；<code>S3_Sweeping_Curve</code> 透過二次多項式與遠近預瞄把轉向偏移從 <code>+60.00 px</code> 提升至 <code>+72.04 px</code>，使小車能提早順暢入彎並維持低延遲（<code>17.23 ms</code>）。
+                </p>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Scenario</th>
+                      <th>Baseline_Detected_%</th>
+                      <th>Baseline_Offset</th>
+                      <th>Baseline_Latency</th>
+                      <th>Improved_Mode</th>
+                      <th>Improved_Offset</th>
+                      <th>Improved_Latency</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>S1_Clean_Straight</td><td>100.0%</td><td>-1.00 px</td><td>28.27 ms</td><td>both</td><td>-0.00 px</td><td>44.39 ms</td></tr>
+                    <tr><td>S2_Multi_Glare</td><td>100.0%</td><td>-1.00 px</td><td>10.92 ms</td><td>both</td><td>-0.15 px</td><td>30.17 ms</td></tr>
+                    <tr><td>S3_Sweeping_Curve</td><td>100.0%</td><td>+60.00 px</td><td>7.37 ms</td><td>left_only</td><td>+72.04 px</td><td>17.23 ms</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="tab-pid" class="tab-panel">
+              <div class="success-box" style="margin-top: 12px;">
+                <strong>數據解讀重點（Offset -130 ~ +130 px 左右輪 PWM 差速曲線掃描）：</strong>
+                <p style="font-size: 0.82rem;">
+                  當 <code>Offset=0</code> 時左右輪以 <code>25.0 / 25.0</code> 等速直行；中度偏移（<code>±50 px</code>）進入平順差速（<code>18.0 / 32.0</code>），確保內側維持足夠驅動力不卡頓；遇到急彎（<code>±100 ~ ±130 px</code>）時，切換為 <code>auto_sharp_l / r</code>，外側輪固定限幅於 <code>32.0 PWM</code>（相較基準版 <code>62 PWM</code> 降低近半、避免電池壓降），內側輪則線性減速至 <code>0.0 PWM</code> 煞停輔助過彎且絕不反轉。
+                </p>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Offset_px</th>
+                      <th>Lane_Mode</th>
+                      <th>Baseline_L / R</th>
+                      <th>Improved_Steer</th>
+                      <th>Improved_L / R</th>
+                      <th>Improved_Cmd</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>-130</td><td>right_only</td><td>7 / 62</td><td>-23.4</td><td><strong>0.0 / 32.0</strong></td><td><code>auto_sharp_l</code></td></tr>
+                    <tr><td>-100</td><td>right_only</td><td>14 / 56</td><td>-18.0</td><td><strong>8.57 / 32.0</strong></td><td><code>auto_sharp_l</code></td></tr>
+                    <tr><td>-50</td><td>both</td><td>24 / 45</td><td>-9.0</td><td><strong>18.0 / 32.0</strong></td><td><code>auto_diff</code></td></tr>
+                    <tr><td>0</td><td>both</td><td>35 / 35</td><td>0.0</td><td><strong>25.0 / 25.0</strong></td><td><code>auto_diff</code></td></tr>
+                    <tr><td>+50</td><td>both</td><td>45 / 24</td><td>+9.0</td><td><strong>32.0 / 18.0</strong></td><td><code>auto_diff</code></td></tr>
+                    <tr><td>+100</td><td>left_only</td><td>56 / 14</td><td>+18.0</td><td><strong>32.0 / 8.57</strong></td><td><code>auto_sharp_r</code></td></tr>
+                    <tr><td>+130</td><td>left_only</td><td>62 / 7</td><td>+23.4</td><td><strong>32.0 / 0.0</strong></td><td><code>auto_sharp_r</code></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 關鍵程式碼片段 -->
+        <div class="bento-card col-span-2">
+          <div>
+            <span class="card-tag" style="color: var(--accent-purple);">Key Code · Vision &amp; Cluster Protection</span>
+            <h3>關鍵程式：局部對比濾反光與聚類防劫持</h3>
+            <div class="repo-tree">
+<pre># lane_detection.py — 1/4 降採樣局部背景相減 (抑制木地板反光)
+v_small = cv2.resize(v_chan, (max(32, w // 4), max(24, h // 4)), interpolation=cv2.INTER_AREA)
+bg_small = cv2.GaussianBlur(v_small, (21, 21), 0)
+local_bg = cv2.resize(bg_small, (w, h), interpolation=cv2.INTER_LINEAR)
+contrast_mask = cv2.subtract(v_chan, local_bg) &gt;= params["contrast_thresh"]
+
+# _pick_window_cluster — 同一視窗內依 8px 斷層切分聚類，僅挑最貼近 pred_x 者
+breaks = np.where(np.diff(nz_cols) &gt;= 8)[0]</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-card col-span-2">
+          <div>
+            <span class="card-tag" style="color: var(--accent-green);">Key Code · Differential &amp; Anti-Brownout</span>
+            <h3>關鍵程式：急彎前向差速與 I2C 緩啟動</h3>
+            <div class="repo-tree">
+<pre># app.py — |offset| &gt; 95px 時內輪由 10 PWM 線性收斂至 0（絕不反轉）
+sharp_ratio = min(1.0, (abs(offset) - 95.0) / 35.0)
+min_inner = 10.0 * (1.0 - sharp_ratio)
+inner_speed = max(min_inner, eff_speed - steer_mag)
+outer_speed = min(max_outer, max(eff_speed + steer_mag * 0.85, eff_speed + 10.0 * sharp_ratio))
+
+# motor_control.py — 向上斜率限制 (+6/週期) + 立即減速煞車
+if target_left &gt; self._current_left_pwm:
+    left_pwm = min(target_left, max(min_pwm, self._current_left_pwm + self.diff_max_step_up))
+else:
+    left_pwm = target_left</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- 專案結構 + README 重現 SOP -->
+        <div id="repro-sop" class="bento-card col-span-4">
+          <div>
+            <span class="card-tag" style="color: var(--accent-blue);">Repository &amp; Repro SOP</span>
+            <h3>專案檔案樹與標準重現 SOP (與 README.md 同步)</h3>
+            <div class="repo-tree">
+<pre>📂 ai_car_project/
+├── app.py                   # Flask Web 監控、安全看門狗與主迴圈
+├── lane_detection.py        # HSV + 局部對比 + 滑動視窗二次擬合
+├── pid_controller.py        # dt 正規化 PID 與抗積分飽和
+├── motor_control.py         # LOBOROBOT2 I2C 去重與防壓降驅動
+├── car_status_log.csv       # 1Hz 實機遙測日誌 (1,411 筆)
+└── README.md                # 環境建置與測試重現步驟</pre>
+            </div>
+            <p style="margin-top: 10px; font-size: 0.82rem;">
+              <strong>重現步驟：</strong>① <code>i2cdetect -y 1</code> 確認 PCA9685 位址 → ② 執行 <code>python app.py</code> 開啟 <code>http://&lt;Pi_IP&gt;:5000</code> 調校白膠帶與 PID 參數並驗證 5 秒斷線急停。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 9: Troubleshooting 除錯筆記與心得
+         ========================================================= -->
+    <section id="troubleshooting" class="report-section">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Troubleshooting &amp; Reflection</div>
+          <h2 class="section-title">實作 Troubleshooting 除錯筆記與心得</h2>
+        </div>
+        <div class="section-sub">記錄開發過程遭遇的關鍵硬體與演算法異常、解法及專案實作體悟</div>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-card col-span-2">
+          <div>
+            <span class="card-tag" style="color: var(--accent-red);">Troubleshooting #1 · Vision</span>
+            <h4>問題：木地板頭頂燈光反光與膠帶旁亮點劫持滑動視窗</h4>
+            <div class="danger-box">
+              <strong>根因分析：</strong>
+              <p style="font-size: 0.82rem;">單純固定亮度門檻會把木地板鏡面光暈誤判為白線；且 180px 寬滑動視窗若直接取全窗 <code>mean(x)</code>，會被膠帶旁的反光點拉偏重心。</p>
+            </div>
+            <div class="success-box">
+              <strong>解法與驗證：</strong>
+              <p style="font-size: 0.82rem;">新增 <code>_filter_tape_components</code>（檢查外環 6px 光暈與 <code>minAreaRect</code> 面積比）及 <code>_pick_window_cluster</code> 8px 聚類切分，<code>S2_Multi_Glare</code> 誤差降至 <code>0.15 px</code>。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-card col-span-2">
+          <div>
+            <span class="card-tag" style="color: var(--accent-red);">Troubleshooting #2 · Power &amp; I2C</span>
+            <h4>問題：急轉向或反轉瞬間造成電池壓降重啟與 SG90 雲台抖動</h4>
+            <div class="danger-box">
+              <strong>根因分析：</strong>
+              <p style="font-size: 0.82rem;">四驅同時從前進反轉或靜止驟升 PWM 產生大突波電流；雲台伺服持續保持 PWM 激磁造成機械微震並污染攝影機畫面。</p>
+            </div>
+            <div class="success-box">
+              <strong>解法與驗證：</strong>
+              <p style="font-size: 0.82rem;">實作 <code>0.12s</code> 換向死區、上行斜率限幅 <code>+6/週期</code>，以及雲台定位 <code>0.35s</code> 後自動呼叫 <code>stop_servo_angle</code> 釋放力矩，實車測試穩定不再閃斷。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-card col-span-4" style="background: linear-gradient(135deg, rgba(251, 191, 36, 0.05), rgba(18, 24, 38, 0.85));">
+          <div>
+            <span class="card-tag" style="color: var(--accent-amber);">Reflection</span>
+            <h3>實作心得</h3>
+            <p style="margin-top: 8px;">
+              本次實作讓我們從單純的電腦視覺特徵擷取，進一步跨入完整的嵌入式閉環控制與系統工程驗證。在實際木地板環境中，反光干擾、鏡頭幀率波動與馬達啟動壓降往往同時發生，單靠調高門檻或寫死轉向邏輯很難穩定過彎；改採 HSV 結合局部對比抑制反光、滑動視窗聚類追蹤與二次多項式預瞄後，車道中心估測在多光暈與彎道情境都大幅穩定下來。
+            </p>
+            <p style="margin-top: 10px;">
+              另一方面，在控制與硬體層加入 <code>dt</code> 正規化 PID、I2C 指令去重、上行斜率限幅緩啟動，以及急彎內輪降至 <code>0 PWM</code> 不反轉的差速策略，有效避免了電池壓降重啟與匯流排阻塞；搭配離線模擬驗證與實機 1Hz 遙測紀錄（<code>car_status_log.csv</code>）交叉比對，讓我們能在實際上跑道前就先找出多數邊界問題，也讓後續實車微調更有明確的量化依據。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- 輕量原生 JS：CSV 頁籤切換（零外部依賴） -->
+  <script>
+    (function () {
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const targetId = btn.getAttribute('data-tab');
+          tabBtns.forEach(function (b) { b.classList.remove('active'); });
+          tabPanels.forEach(function (p) { p.classList.remove('active'); });
+          btn.classList.add('active');
+          const panel = document.getElementById(targetId);
+          if (panel) panel.classList.add('active');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

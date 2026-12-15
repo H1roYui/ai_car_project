@@ -1,0 +1,5 @@
+Scenario,Truth_Offset_px,Baseline_Detected_Pct,Baseline_Mean_Offset_px,Baseline_Abs_Error_px,Baseline_Avg_Latency_ms,Improved_Mode,Improved_Detected_Pct,Improved_Mean_Offset_px,Improved_Abs_Error_px,Improved_Avg_Latency_ms
+S1_Clean_Straight,0.0,100.0,-1.00,1.00,28.27,both,100.0,-0.00,0.00,44.39
+S2_Multi_Glare,0.0,100.0,-1.00,1.00,10.92,both,100.0,-0.15,0.15,30.17
+S3_Sweeping_Curve,Curve(>0),100.0,+60.00,60.00,7.37,left_only,100.0,+72.04,Valid(+Steer),17.23
+S4_Short_End_Stubs,0.0,0.0,LOST,N/A(LOST),6.65,both,100.0,-0.00,0.00,17.80
