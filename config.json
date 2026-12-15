@@ -1,0 +1,20 @@
+{
+  "white_l_min": 137,
+  "white_s_max": 137,
+  "roi_top_ratio": 0.55,
+  "glare_suppress": true,
+  "contrast_thresh": 15,
+  "morph_open_size": 9,
+  "min_slope": 0.35,
+  "default_lane_width": 480,
+  "show_mask": true,
+  "base_speed": 22,
+  "kp": 0.2,
+  "ki": 0.003,
+  "kd": 0.03,
+  "turn_threshold": 8.0,
+  "invert_steering": false,
+  "stop_on_lost": true,
+  "lost_timeout": 0.8,
+  "roi_bottom_ratio": 1.0
+}

@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+*.pyc
+.lgd-nfy0
+yolo_model.p
